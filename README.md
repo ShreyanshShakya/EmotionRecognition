@@ -2,6 +2,8 @@
 
 This repository contains an emotion detection project. The project includes Jupyter Notebooks and a pre-trained model for analyzing emotions.
 
+## Research Paper Link - https://ieeexplore.ieee.org/document/11448083
+
 ## Overview
 
 We have developed an emotion classification model based on a CNN architecture.
