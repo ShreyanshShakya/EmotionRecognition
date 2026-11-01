@@ -1,31 +1,76 @@
-# Emotion Detection Project
+# Lightweight Speech Emotion Recognition
 
-This repository contains an emotion detection project. The project includes Jupyter Notebooks and a pre-trained model for analyzing emotions.
+A compact CNN-based speech emotion classification project designed with deployment on resource-constrained devices in mind.
 
-## Research Paper Link - https://ieeexplore.ieee.org/document/11448083
+> The trained model artifact is reported to be under **5 MB**. The repository includes the training notebook and a pretrained Keras model.
 
 ## Overview
 
-We have developed an emotion classification model based on a CNN architecture.
-The primary focus of the project was to design a lightweight model capable of running on devices with limited computational resources.
-We have largely succeeded in this goal — the final trained model is less than 5 MB in size without significant compromise on accuracy or performance.
+This project explores speech emotion recognition using a convolutional neural network (CNN). The primary engineering objective was to keep the model lightweight while retaining useful emotion-discriminative representations from speech audio.
 
-## Files
+The work is associated with a research publication:
 
-- `EmotionRecognition.ipynb`: A Jupyter Notebook for emotion detection.
-- `emotion_detection_model.h5`: A pre-trained model for emotion detection.
+**Research paper:** [IEEE Xplore – project publication](https://ieeexplore.ieee.org/document/11448083)
 
-## How to Use
+## Repository contents
 
-1. Clone the repository.
-2. Extract the `emotion_detection_model.zip` file.
-3. Now you can start training.
-4. Training Information
-   The model was trained using Kaggle's remote GPU server for faster computation.
-   If you wish to retrain the model, ensure that your system has at least 14 GB of GPU memory to handle the training workload efficiently.
-   You are free to train on any environment, but the hardware requirements must be met for optimal performance.
-5. Open the Jupyter Notebooks to explore or run the emotion detection analysis.
+| File | Description |
+|---|---|
+| `EmotionRecognition.ipynb` | Notebook containing the model development and experimentation workflow |
+| `emotion_detection_model.h5` | Pretrained Keras model artifact |
+| `LICENSE` | CC0 1.0 Universal |
+
+## Model and implementation
+
+- **Task:** Speech emotion classification
+- **Model family:** Convolutional Neural Network (CNN)
+- **Framework:** TensorFlow / Keras
+- **Artifact format:** HDF5 (`.h5`)
+- **Reported model size:** Less than 5 MB
+
+The model was trained using Kaggle GPU resources. The notebook is the source of truth for the precise preprocessing, architecture, and training configuration.
+
+## Getting started
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/ShreyanshShakya/EmotionRecognition.git
+cd EmotionRecognition
+```
+
+### 2. Install the runtime dependencies
+
+Create a virtual environment and install Jupyter, TensorFlow, and the audio/data-processing packages required by the notebook. Check the notebook imports for the exact versions compatible with your environment.
+
+### 3. Explore the notebook
+
+Open `EmotionRecognition.ipynb` and follow its cells in order to inspect preprocessing, model development, and evaluation.
+
+### 4. Load the pretrained model
+
+```python
+from tensorflow.keras.models import load_model
+
+model = load_model("emotion_detection_model.h5")
+model.summary()
+```
+
+The expected input shape and audio preprocessing must match the pipeline used during training. Refer to the notebook before preparing inference inputs.
+
+## Reproducibility notes
+
+- Training was performed in a Kaggle GPU environment.
+- The original README recommends a GPU with at least 14 GB memory for retraining; inference requirements are different and depend on the input pipeline.
+- Validate the model against your target audio dataset before using it in a new application.
 
 ## License
 
-This project is licensed under the Creative Commons Zero v1.0 Universal License.
+This project is released under the **Creative Commons Zero v1.0 Universal (CC0 1.0)** license. See [LICENSE](LICENSE).
+
+## Author
+
+**Shreyansh Shakya**
+
+- GitHub: [@ShreyanshShakya](https://github.com/ShreyanshShakya)
+- Portfolio: [shreyanshshakya.github.io](https://shreyanshshakya.github.io)
