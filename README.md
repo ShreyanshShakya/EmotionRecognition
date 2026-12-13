@@ -1,67 +1,47 @@
 # Lightweight Speech Emotion Recognition
 
-A compact CNN-based speech emotion classification project designed with deployment on resource-constrained devices in mind.
+A compact, eight-class speech emotion recognition (SER) model built with a 2D CNN, MFCC-derived features, and data augmentation. The project accompanies a paper published at **IEEE DECoN 2025**.
 
-> The trained model artifact is reported to be under **5 MB**. The repository includes the training notebook and a pretrained Keras model.
+## Publication
 
-## Overview
+**Speech Emotion Recognition: A Human-Centric Framework with Enhanced Data Augmentation and Lightweight CNN**
 
-This repository contains a lightweight, eight-class speech-emotion classifier trained on the **RAVDESS emotional speech audio** dataset. The notebook augments WAV recordings, extracts MFCC-based acoustic features, compresses them with PCA, reshapes them into image-like tensors and trains a compact 2D CNN.
+- Venue: 2025 International Conference on Data, Energy and Communication Networks (DECoN)
+- DOI: [10.1109/DECoN67170.2025.11448083](https://doi.org/10.1109/DECoN67170.2025.11448083)
+- Dataset identified in the paper abstract: **RAVDESS**
+- Accuracy reported in the paper abstract: **72%**
 
-## End-to-end pipeline
+The paper's reported result should be cited as a publication result, not as evidence of speaker-independent or cross-corpus generalization.
 
-```mermaid
-flowchart TD
-  WAV["RAVDESS speech WAV files"] --> AUG["Audio augmentation\noriginal + pitch shift ±2\ntime stretch 0.8 / 1.2 + noise"]
-  AUG --> MFCC["13 MFCC coefficients"]
-  MFCC --> DELTA["First-order delta"]
-  DELTA --> DDELTA["Second-order delta"]
-  MFCC --> STACK["Concatenate feature maps\n39 coefficient channels"]
-  DELTA --> STACK
-  DDELTA --> STACK
-  STACK --> PAD["Pad / truncate to 200 frames"]
-  PAD --> FLAT["Flatten each feature map"]
-  FLAT --> PCA["PCA dimensionality reduction\n121 components"]
-  PCA --> IMG["Reshape 11 × 11 × 1\nresize to 32 × 32 × 1"]
-  IMG --> SPLIT["Train / test split\n80 / 20"]
-  SPLIT --> CNN["2D CNN classifier"]
-  CNN --> EVAL["Classification report\nconfusion matrix"]
-  CNN --> SAVE["Save Keras model (.h5)"]
-```
+## Project scope
 
-## Audio feature extraction
+The repository notebook uses the **Ryerson Audio-Visual Database of Emotional Speech and Song (RAVDESS)**. It does not show a CREMA-D training or evaluation pipeline. CREMA-D is therefore not claimed as a dataset used by this repository or the cited paper.
 
-For each input WAV recording, the notebook generates up to six versions:
-- Original audio.
-- Pitch shifted by +2 and -2 semitones.
-- Time stretched at rates 1.2 and 0.8.
-- Additive Gaussian noise.
+The notebook workflow is:
 
-Each version is converted into a feature representation using **13 MFCCs**, their first-order temporal deltas and second-order deltas. These 39 feature channels are padded or truncated to 200 time frames, flattened, reduced to 121 PCA components, reshaped to 11 × 11 and resized to a 32 × 32 single-channel input tensor.
+1. Load RAVDESS WAV recordings.
+2. Generate augmented versions: original audio, pitch shifts of +2 and -2 semitones, time stretching at rates 1.2 and 0.8, and additive Gaussian noise.
+3. Extract 13 MFCCs, first-order deltas, and second-order deltas (39 feature channels).
+4. Pad or truncate each feature map to 200 frames.
+5. Flatten the features and reduce them to 121 components using PCA.
+6. Reshape to 11 × 11, resize to 32 × 32, and pass the result to a 2D CNN.
+7. Predict one of eight RAVDESS emotion labels.
 
 ## CNN architecture
 
-```mermaid
-flowchart TB
-  IN["Input feature tensor\n32 × 32 × 1"] --> C1["Conv2D · 32 filters\n3 × 3 · ReLU · L2"]
-  C1 --> BN1["Batch Normalization"]
-  BN1 --> P1["MaxPool 2 × 2"]
-  P1 --> D1["Dropout 0.4"]
-  D1 --> C2["Conv2D · 64 filters\n3 × 3 · ReLU · L2"]
-  C2 --> BN2["Batch Normalization"]
-  BN2 --> P2["MaxPool 2 × 2"]
-  P2 --> D2["Dropout 0.4"]
-  D2 --> FLAT["Flatten"]
-  FLAT --> FC["Dense · 128 · ReLU · L2"]
-  FC --> D3["Dropout 0.4"]
-  D3 --> OUT["Dense · 8 · Softmax"]
-```
+The notebook defines a compact Keras Sequential CNN:
 
-The CNN uses two convolutional blocks followed by a 128-unit dense layer and an eight-class softmax output. Training uses Adam (learning rate 0.0001), categorical cross-entropy, class weights, early stopping and learning-rate reduction on validation-loss plateaus.
+- Input: 32 × 32 × 1
+- Convolutional block 1: 32 filters, 3 × 3, ReLU, batch normalization, max pooling, dropout
+- Convolutional block 2: 64 filters, 3 × 3, ReLU, batch normalization, max pooling, dropout
+- Dense layer: 128 units with ReLU and dropout
+- Output: 8-unit softmax
+
+Training configuration in the notebook includes Adam (learning rate 0.0001), categorical cross-entropy, class weighting, early stopping, and learning-rate reduction on validation-loss plateaus.
 
 ## Emotion classes
 
-The notebook uses the RAVDESS filename emotion identifier and maps IDs 1–8 to zero-based model labels:
+The notebook maps the RAVDESS filename emotion identifiers to these eight classes:
 
 | RAVDESS ID | Emotion |
 |---:|---|
@@ -74,51 +54,42 @@ The notebook uses the RAVDESS filename emotion identifier and maps IDs 1–8 to 
 | 7 | Disgust |
 | 8 | Surprised |
 
-## Evaluation and reproducibility
+## Model artifact
 
-The notebook reports a classification report, confusion matrix, training/validation accuracy and loss curves. It also saves the fitted PCA transformer as `pca_model.pkl` and the trained Keras classifier as `emotion_detection_model.h5`.
+The repository includes `emotion_detection_model.h5` (3,841,176 bytes, approximately 3.66 MiB), which is below 5 MB.
 
-**Important reproducibility note:** augmentation is performed before the random train/test split, so augmented versions of one source recording can land in both partitions. PCA is also fitted before the split, and the held-out test partition is used as `validation_data` during training. These choices can make the reported evaluation optimistic. A stronger evaluation should split by original recording (or actor) first, augment only the training partition, fit PCA on training data only and reserve a separate validation set plus untouched test set.
+**Important:** the HDF5 file contains the CNN, not the complete feature-processing pipeline. The notebook fits and saves a PCA transformer as `pca_model.pkl`, but that PCA file is not currently included in this repository. Reproducing predictions from raw audio therefore requires the matching PCA transformer and the exact MFCC, padding, PCA, and resize steps used during training.
 
-The serialized CNN alone is not the complete inference pipeline: reproduce the MFCC construction, fixed-length padding, PCA transformation and resize operation in the same order. Keep the fitted `pca_model.pkl` alongside the Keras model for compatible predictions.
+## Evaluation: important limitations
 
+The notebook's evaluation procedure is not a clean independent test:
+
+- Audio augmentation is performed before the random train/test split. Augmented variants of the same original recording can therefore appear in both partitions.
+- PCA is fitted on the complete feature set before the split, allowing information from the eventual test partition to influence the transformation.
+- The held-out test partition is passed to Keras as `validation_data` during training and is then used for reported evaluation.
+
+These choices can make the notebook's reported holdout performance optimistic. The paper abstract reports 72% accuracy on RAVDESS; this number should be attributed to the paper. A rigorous new estimate would require splitting original recordings (ideally by actor) before augmentation, fitting PCA on training data only, using a separate validation set, and evaluating once on an untouched test set.
+
+No speaker-independent, cross-corpus, or CREMA-D performance claim is made here. No inference-latency claim is made because a reproducible latency benchmark is not included in this repository.
 
 ## Repository contents
 
 | File | Description |
 |---|---|
-| `EmotionRecognition.ipynb` | Notebook containing the model development and experimentation workflow |
-| `emotion_detection_model.h5` | Pretrained Keras model artifact |
+| `EmotionRecognition.ipynb` | Notebook with preprocessing, augmentation, PCA, model training, and evaluation |
+| `emotion_detection_model.h5` | Trained Keras CNN artifact |
 | `LICENSE` | CC0 1.0 Universal |
 
-## Model and implementation
-
-- **Task:** Speech emotion classification
-- **Model family:** Convolutional Neural Network (CNN)
-- **Framework:** TensorFlow / Keras
-- **Artifact format:** HDF5 (`.h5`)
-- **Reported model size:** Less than 5 MB
-
-The model was trained using Kaggle GPU resources. The notebook is the source of truth for the precise preprocessing, architecture, and training configuration.
-
 ## Getting started
-
-### 1. Clone the repository
 
 ```bash
 git clone https://github.com/ShreyanshShakya/EmotionRecognition.git
 cd EmotionRecognition
 ```
 
-### 2. Install the runtime dependencies
+Open `EmotionRecognition.ipynb` in Jupyter or Kaggle and follow the cells in order. The notebook expects the RAVDESS audio dataset; update the dataset path in the notebook for your environment.
 
-Create a virtual environment and install Jupyter, TensorFlow, and the audio/data-processing packages required by the notebook. Check the notebook imports for the exact versions compatible with your environment.
-
-### 3. Explore the notebook
-
-Open `EmotionRecognition.ipynb` and follow its cells in order to inspect preprocessing, model development, and evaluation.
-
-### 4. Load the pretrained model
+To inspect the saved CNN:
 
 ```python
 from tensorflow.keras.models import load_model
@@ -127,13 +98,7 @@ model = load_model("emotion_detection_model.h5")
 model.summary()
 ```
 
-The expected input shape and audio preprocessing must match the pipeline used during training. Refer to the notebook before preparing inference inputs.
-
-## Reproducibility notes
-
-- Training was performed in a Kaggle GPU environment.
-- The original README recommends a GPU with at least 14 GB memory for retraining; inference requirements are different and depend on the input pipeline.
-- Validate the model against your target audio dataset before using it in a new application.
+Loading the CNN alone does not provide raw-audio inference; the matching preprocessing and PCA transformer are also required.
 
 ## License
 
